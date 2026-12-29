@@ -7,6 +7,9 @@ import { AppService } from './app.service';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
 import { User, UserSchema } from './auth/user.schema';
+import { Slot, SlotSchema } from './slots/slot.schema';
+import { SlotsController } from './slots/slots.controller';
+import { SlotsService } from './slots/slots.service';
 
 @Module({
   imports: [
@@ -20,9 +23,12 @@ import { User, UserSchema } from './auth/user.schema';
     MongooseModule.forRootAsync({
       useFactory: () => ({ uri: process.env.MONGODB_URI }),
     }),
-    MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+    MongooseModule.forFeature([
+      { name: User.name, schema: UserSchema },
+      { name: Slot.name, schema: SlotSchema },
+    ]),
   ],
-  controllers: [AppController, AuthController],
-  providers: [AppService, AuthService],
+  controllers: [AppController, AuthController, SlotsController],
+  providers: [AppService, AuthService, SlotsService],
 })
 export class AppModule {}
