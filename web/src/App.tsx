@@ -1,8 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import Slots from './Slots';
 import MyBookings from './MyBookings';
+import StaffQueue from './StaffQueue';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+
+// Reads the role from the token. The API still enforces it.
+function roleOf(token: string) {
+  const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  return JSON.parse(atob(part)).role;
+}
 
 export default function App() {
   const [email, setEmail] = useState('');
@@ -33,6 +40,8 @@ export default function App() {
   }
 
   if (token) {
+    if (roleOf(token) === 'staff') return <StaffQueue token={token} />;
+
     return (
       <>
         <nav>

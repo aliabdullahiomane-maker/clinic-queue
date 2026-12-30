@@ -1,4 +1,6 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException, ConflictException, Injectable, NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model, Types } from 'mongoose';
 import { Slot } from '../slots/slot.schema';
@@ -13,7 +15,6 @@ export class BookingsService {
 
   async book(userId: string, slotId: string) {
     this.checkId(slotId);
-    // Check for space and take it in ONE step
     const slot = await this.slots.findOneAndUpdate(
       {
         _id: slotId,
@@ -30,7 +31,6 @@ export class BookingsService {
         slot: slot._id,
       });
     } catch (e: any) {
-      // Give the place back if saving fails
       await this.slots.updateOne({ _id: slot._id }, { $inc: { bookedCount: -1 } });
       if (e.code === 11000) {
         throw new ConflictException('You already booked this slot');
@@ -41,6 +41,20 @@ export class BookingsService {
 
   findMine(userId: string) {
     return this.bookings.find({ patient: new Types.ObjectId(userId) }).populate('slot');
+  }
+
+  async queue(date: string) {
+    const start = new Date(`${date}T00:00:00+03:00`); // Kenya time
+    if (isNaN(start.getTime())) throw new BadRequestException('Use date=YYYY-MM-DD');
+    const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+    const slots = await this.slots
+      .find({ startsAt: { $gte: start, $lt: end } })
+      .select('_id');
+    return this.bookings
+      .find({ slot: { $in: slots.map((s) => s._id) }, status: { $ne: 'cancelled' } })
+      .populate('slot', 'startsAt')
+      .populate('patient', 'email') // never send the password hash
+      .sort({ createdAt: 1 });
   }
 
   async cancel(userId: string, id: string) {

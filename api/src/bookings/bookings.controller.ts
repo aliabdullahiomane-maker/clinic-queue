@@ -1,6 +1,6 @@
 import {
   Controller, ForbiddenException, Get, Param,
-  Patch, Post, Req, UseGuards,
+  Patch, Post, Query, Req, UseGuards,
 } from '@nestjs/common';
 import { JwtGuard } from '../auth/jwt.guard';
 import { StaffGuard } from '../auth/staff.guard';
@@ -22,6 +22,12 @@ export class BookingsController {
   @Get('mine')
   mine(@Req() req: any) {
     return this.bookings.findMine(req.user.sub);
+  }
+
+  @Get('queue')
+  @UseGuards(StaffGuard)
+  queue(@Query('date') date: string) {
+    return this.bookings.queue(date);
   }
 
   @Patch(':id/cancel')
