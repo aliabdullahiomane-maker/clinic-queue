@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import Slots from './Slots';
+import MyBookings from './MyBookings';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
@@ -9,6 +10,7 @@ export default function App() {
   const [token, setToken] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState('slots');
 
   async function login(e: FormEvent) {
     e.preventDefault();
@@ -30,7 +32,18 @@ export default function App() {
     }
   }
 
-    if (token) return <Slots token={token} />;
+  if (token) {
+    return (
+      <>
+        <nav>
+          <button onClick={() => setPage('slots')}>Slots</button>{' '}
+          <button onClick={() => setPage('mine')}>My bookings</button>
+        </nav>
+        {page === 'slots' ? <Slots token={token} /> : <MyBookings token={token} />}
+      </>
+    );
+  }
+
   return (
     <form onSubmit={login}>
       <h1>Clinic Queue</h1>
