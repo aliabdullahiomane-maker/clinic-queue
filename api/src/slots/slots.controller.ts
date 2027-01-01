@@ -1,10 +1,11 @@
 import {
   Body, Controller, Delete, Get, HttpCode,
-  Param, Post, Put, UseGuards,
+  Param, Post, Put, Query, UseGuards,
 } from '@nestjs/common';
 import { JwtGuard } from '../auth/jwt.guard';
 import { StaffGuard } from '../auth/staff.guard';
 import { SlotDto } from './slot.dto';
+import { SlotQueryDto } from './slot-query.dto';
 import { SlotsService } from './slots.service';
 
 @Controller('slots')
@@ -13,8 +14,8 @@ export class SlotsController {
   constructor(private slots: SlotsService) {}
 
   @Get()
-  findAll() {
-    return this.slots.findAll();
+  findAll(@Query() query: SlotQueryDto) {
+    return this.slots.findAll(query);
   }
 
   @Post()

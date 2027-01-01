@@ -1,12 +1,11 @@
 import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
+  BadRequestException, ConflictException, Injectable, NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { Slot } from './slot.schema';
 import { SlotDto } from './slot.dto';
+import { SlotQueryDto } from './slot-query.dto';
 
 @Injectable()
 export class SlotsService {
@@ -26,8 +25,19 @@ export class SlotsService {
     }
   }
 
-  findAll() {
-    return this.slots.find().sort({ startsAt: 1 });
+  async findAll({ page = 1, limit = 5, date }: SlotQueryDto) {
+    const filter: Record<string, any> = {};
+    if (date) {
+      const start = new Date(`${date}T00:00:00+03:00`); // Kenya time
+      if (isNaN(start.getTime())) throw new BadRequestException('Invalid date');
+      const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+      filter.startsAt = { $gte: start, $lt: end };
+    }
+    const [items, total] = await Promise.all([
+      this.slots.find(filter).sort({ startsAt: 1 }).skip((page - 1) * limit).limit(limit),
+      this.slots.countDocuments(filter),
+    ]);
+    return { items, total, page, pages: Math.max(1, Math.ceil(total / limit)) };
   }
 
   async update(id: string, dto: SlotDto) {

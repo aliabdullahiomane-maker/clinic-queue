@@ -6,16 +6,22 @@ type Slot = { _id: string; startsAt: string; capacity: number; bookedCount: numb
 
 export default function Slots({ token }: { token: string }) {
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [date, setDate] = useState('');
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
+  const headers = { Authorization: `Bearer ${token}` };
 
   async function load() {
     try {
-      const res = await fetch(`${API}/slots`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const query = new URLSearchParams({ page: String(page) });
+      if (date) query.set('date', date);
+      const res = await fetch(`${API}/slots?${query}`, { headers });
       if (!res.ok) throw new Error();
-      setSlots(await res.json());
+      const data = await res.json();
+      setSlots(data.items);
+      setPages(data.pages);
     } catch {
       setMessage('Could not load slots');
     } finally {
@@ -25,15 +31,12 @@ export default function Slots({ token }: { token: string }) {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [page, date]);
 
   async function book(id: string) {
     setMessage('');
     try {
-      const res = await fetch(`${API}/bookings/slot/${id}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`${API}/bookings/slot/${id}`, { method: 'POST', headers });
       const data = await res.json();
       setMessage(res.ok ? 'Booked!' : data.message);
       await load();
@@ -47,8 +50,10 @@ export default function Slots({ token }: { token: string }) {
   return (
     <main>
       <h1>Available slots</h1>
+      <input type="date" value={date}
+        onChange={(e) => { setDate(e.target.value); setPage(1); }} />
       {message && <p role="status">{message}</p>}
-      {slots.length === 0 && <p>No slots yet.</p>}
+      {slots.length === 0 && <p>No slots found.</p>}
       {slots.map((s) => (
         <p key={s._id}>
           {new Date(s.startsAt).toLocaleString()} ({s.capacity - s.bookedCount} left){' '}
@@ -57,6 +62,9 @@ export default function Slots({ token }: { token: string }) {
           </button>
         </p>
       ))}
+      <button onClick={() => setPage(page - 1)} disabled={page <= 1}>Previous</button>
+      {' '}Page {page} of {pages}{' '}
+      <button onClick={() => setPage(page + 1)} disabled={page >= pages}>Next</button>
     </main>
   );
 }
